@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <title>Persona Research & Consulting - Secure Gate</title>
+    <style>
+        :root{--navy:#0b2340;--gold:#d4a017;--gray:#f1f5f9;--danger:#e74c3c}
+        body { margin:0; font-family:'Segoe UI', sans-serif; background:var(--navy); display:flex; justify-content:center; align-items:center; min-height:100vh; color:#fff; overflow:hidden }
+        .secure-card { width:90%; max-width:400px; background:#fff; padding:40px; border-radius:15px; box-shadow:0 20px 50px rgba(0,0,0,0.5); color:#333; text-align:center; position:relative }
+        .secure-card::before { content:""; position:absolute; top:0; left:0; width:100%; height:5px; background:var(--gold); border-radius:15px 15px 0 0 }
+        input { width:100%; padding:15px; margin:15px 0; border:2px solid #ddd; border-radius:8px; box-sizing:border-box; font-size:16px; text-align:center }
+        .btn-unlock { width:100%; padding:15px; background:var(--navy); color:var(--gold); border:none; border-radius:8px; cursor:pointer; font-weight:800; font-size:16px; text-transform:uppercase; transition: 0.3s }
+        .btn-unlock:hover { opacity: 0.9; transform: scale(1.02) }
+        #msg { color:var(--danger); font-size:13px; margin-top:10px; font-weight: 600; display:none }
+        .footer-info { font-size:10px; color:#999; margin-top:20px; line-height: 1.5 }
+    </style>
+</head>
+<body oncontextmenu="return false" onselectstart="return false">
+
+    <div class="secure-card">
+        <h2 style="color:var(--navy); margin:0">AUTHENTICATION</h2>
+        <p style="font-size:12px; color:#666; margin-bottom:20px">Persona Research & Consulting</p>
+        
+        <input type="password" id="passKey" placeholder="Masukkan Password">
+        <button class="btn-unlock" onclick="checkAccess()">Buka Sistem</button>
+        
+        <p id="msg"></p>
+        
+        <div class="footer-info">
+            ID Perangkat akan dicatat otomatis.<br>
+            Batas: 2 Perangkat | Expired: 07 April 2026
+        </div>
+    </div>
+
+<script>
+    const SETTINGS = {
+        // Hash SHA-256 dari "agung2002"
+        KEY_HASH: '66953049b4073e51d45145b2e88a3a0e5f9848f108f906f0e6c641f39f75f91d',
+        EXPIRY: new Date('2026-04-07T23:59:59'),
+        MAX_DEV: 2
+    };
+
+    async function generateHash(str) {
+        const msgUint8 = new TextEncoder().encode(str);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function checkAccess() {
+        const input = document.getElementById('passKey').value;
+        const errorDisplay = document.getElementById('msg');
+        const hashedInput = await generateHash(input);
+
+        // 1. Cek Masa Berlaku
+        if (new Date() > SETTINGS.EXPIRY) {
+            errorDisplay.textContent = "Akses Kedaluwarsa. Silakan hubungi Admin.";
+            errorDisplay.style.display = 'block';
+            return;
+        }
+
+        // 2. Cek Limit Perangkat
+        let currentID = localStorage.getItem('_prc_uuid');
+        let deviceList = JSON.parse(localStorage.getItem('_prc_dev_list') || '[]');
+
+        if (!currentID) {
+            if (deviceList.length >= SETTINGS.MAX_DEV) {
+                errorDisplay.textContent = "Batas maksimal 2 perangkat telah tercapai.";
+                errorDisplay.style.display = 'block';
+                return;
+            }
+            // Daftarkan perangkat baru
+            currentID = 'PRC-' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('_prc_uuid', currentID);
+            deviceList.push(currentID);
+            localStorage.setItem('_prc_dev_list', JSON.stringify(deviceList));
+        }
+
+        // 3. Cek Password
+        if (hashedInput === SETTINGS.KEY_HASH) {
+            // Mengarahkan ke file tes utama
+            window.location.href = 'hurufadv1.html';
+        } else {
+            errorDisplay.textContent = "Password Salah!";
+            errorDisplay.style.display = 'block';
+        }
+    }
+
+    // Proteksi tambahan
+    document.onkeydown = function(e) {
+        if(e.keyCode == 123 || (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74))) return false;
+    };
+</script>
+</body>
+</html>
